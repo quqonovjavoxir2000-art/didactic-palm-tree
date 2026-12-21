@@ -1,0 +1,29 @@
+name: BTCUSDT AI Sniper 24-7 Telegram Bot
+
+on:
+  schedule:
+    # Mon-Fri every 5 minutes (Weekends Sat/Sun blocked)
+    - cron: '*/5 * * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  signal-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Restore signal dedup state
+        uses: actions/cache@v4
+        with:
+          path: server/cloud_state.json
+          key: btc-cloud-state-${{ github.run_id }}
+          restore-keys: |
+            btc-cloud-state-
+      - name: Run BTC/USDT Prop Sniper Evaluator
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CRYPTOPANIC_API_KEY: ${{ secrets.CRYPTOPANIC_API_KEY }}
+        run: node server/cloud_once.js
