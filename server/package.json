@@ -1,0 +1,10 @@
+{
+  "name": "btc-prop-sniper-backend",
+  "version": "2.0.0",
+  "description": "24/7 BTC/USDT Binance Futures AI Prop-Trading Cloud & Telegram Signal Server",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js",
+    "once": "node cloud_once.js"
+  }
+}

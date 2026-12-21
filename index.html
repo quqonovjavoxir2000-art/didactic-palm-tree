@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0e14" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>BTC/USDT AI Prop Firm Snayper Terminal (Binance Futures)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="js/lib/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span id="brandIcon" class="brand-icon">&#8383;</span>
+          <div class="brand-text">
+            <span id="brandTitle" class="brand-title">BTC/USDT PROP AI</span>
+            <span id="brandSub" class="brand-sub">BINANCE:BTCUSDT PERP • 4H→1H→15M→5M</span>
+          </div>
+        </div>
+
+        <div class="tf-group" role="group" aria-label="Bozor">
+          <button id="instBtcBtn" class="tf-btn active" data-inst="BTCUSDT">BTC/USDT FUTURES • Du–Ju</button>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <div class="price-ticker">
+          <div class="live-price-wrap">
+            <span id="livePrice" class="live-price mono">--.--</span>
+            <span id="priceChangePct" class="price-change mono">--%</span>
+          </div>
+          <div class="ticker-stats">
+            <div class="stat-mini">
+              <span class="label">24s Yuqori</span>
+              <span id="statHigh24" class="value mono">--</span>
+            </div>
+            <div class="stat-mini">
+              <span class="label">24s Past</span>
+              <span id="statLow24" class="value mono">--</span>
+            </div>
+            <div class="stat-mini">
+              <span class="label">Bid / Ask</span>
+              <span id="statBidAsk" class="value mono">-- / --</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="tf-group" role="group" aria-label="Taymfreymlar">
+          <button id="tf5mBtn" class="tf-btn active" data-tf="5m">5m</button>
+          <button id="tf15mBtn" class="tf-btn" data-tf="15m">15m</button>
+          <button id="tf1hBtn" class="tf-btn" data-tf="1h">1H</button>
+          <button id="tf4hBtn" class="tf-btn" data-tf="4h">4H</button>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <div class="toggle-group">
+          <button id="toggleEmaBtn" class="chip-btn active" title="EMA 50 va EMA 200 chiziqlari">
+            <span class="dot dot-ema"></span> EMA 50/200
+          </button>
+          <button id="toggleFibBtn" class="chip-btn active" title="Fibonacci Retracement, Extension va OTE zonasi">
+            <span class="dot dot-fib"></span> Fib + OTE
+          </button>
+          <button id="toggleSmcBtn" class="chip-btn active" title="Order Block, FVG, Liquidity Sweep va S/R">
+            <span class="dot dot-smc"></span> SMC
+          </button>
+          <button id="toggleRsiBtn" class="chip-btn active" title="RSI (14) oynasi">
+            <span class="dot dot-rsi"></span> RSI (14)
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="installAppBtn" class="chip-btn hidden" title="Ilovani Kompyuter / Androidga O‘rnatish">
+          <span>&#11015;</span> Ilova
+        </button>
+
+        <button id="openPropSettingsBtn" class="chip-btn" title="Risk, Dynamic TP va AI Ball Og‘irliklari">
+          <span>&#9881;</span> Parametrlar
+        </button>
+
+        <button id="openAiSettingsBtn" class="chip-btn chip-ai" title="Signal Yuborish &amp; Telegram Sozlamalari">
+          <span>&#128276;</span> Telegram
+        </button>
+
+        <div id="wsStatusBadge" class="ws-badge connecting" title="BTC/USDT Binance Futures Jonli Ulanish">
+          <span class="pulse-dot"></span>
+          <span id="wsStatusText">Ulanmoqda...</span>
+        </div>
+
+        <div class="account-pill">
+          <span class="label">Balans:</span>
+          <span id="headerBalance" class="value mono">$10,000.00</span>
+          <button id="resetAccountBtn" class="icon-btn" title="Balansni $10,000 ga qaytarish">&#8635;</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="feedErrorBanner" class="error-banner hidden">
+      <span id="feedErrorMsg">Jonli bozor ma'lumotlariga ulanib bo'lmadi. Soxta ma'lumot ishlatilmaydi.</span>
+      <button id="retryConnectionBtn" class="btn btn-sm">Qayta ulanish</button>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <section class="center-column">
+        <div class="charts-wrapper">
+          <div class="chart-overlay-bar">
+            <div class="ohlc-legend" id="ohlcLegend">
+              <span class="legend-symbol">BTC/USDT (<span id="activeTfLabel">5m</span>)</span>
+              <span class="ohlc-item">O:<b id="legO" class="mono">--</b></span>
+              <span class="ohlc-item">H:<b id="legH" class="mono">--</b></span>
+              <span class="ohlc-item">L:<b id="legL" class="mono">--</b></span>
+              <span class="ohlc-item">C:<b id="legC" class="mono">--</b></span>
+              <span class="ema-legend" id="emaLegend">
+                <span class="ema50-tag">EMA50: <b id="legEma50" class="mono">--</b></span>
+                <span class="ema200-tag">EMA200: <b id="legEma200" class="mono">--</b></span>
+              </span>
+            </div>
+            <div class="zone-legend">
+              <span class="z-badge z-ob-bull">Bull OB</span>
+              <span class="z-badge z-ob-bear">Bear OB</span>
+              <span class="z-badge z-fvg-bull">Fib OTE 0.50–0.786</span>
+            </div>
+          </div>
+
+          <div id="mainChartContainer" class="main-chart-container"></div>
+
+          <div id="rsiPaneWrapper" class="rsi-pane-wrapper">
+            <div class="rsi-header">
+              <span>RSI (14) — 70 / 30 Real-Time</span>
+              <span id="rsiLiveVal" class="mono">--</span>
+            </div>
+            <div id="rsiChartContainer" class="rsi-chart-container"></div>
+          </div>
+        </div>
+
+        <!-- BOTTOM PANEL -->
+        <section class="orders-panel">
+          <div class="orders-header">
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="pending">
+                Kutilmoqda <span id="pendingCountBadge" class="count-badge">0</span>
+              </button>
+              <button class="tab-btn" data-tab="active">
+                Faol Pozitsiya <span id="activeCountBadge" class="count-badge">0</span>
+              </button>
+              <button class="tab-btn" data-tab="history">
+                Savdo Tarixi <span id="historyCountBadge" class="count-badge">0</span>
+              </button>
+              <button class="tab-btn" data-tab="slanalysis">
+                SL Analysis <span id="slCountBadge" class="count-badge">0</span>
+              </button>
+              <button class="tab-btn" data-tab="aisignals">
+                Signallar <span id="aiSignalsCountBadge" class="count-badge">0</span>
+              </button>
+              <button class="tab-btn" data-tab="backtest">
+                Backtest (Old vs New)
+              </button>
+            </div>
+          </div>
+
+          <div class="orders-body">
+            <div id="tab-pending" class="tab-pane active">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Vaqt</th>
+                    <th>Order Turi</th>
+                    <th>Hajm (BTC)</th>
+                    <th>Entry</th>
+                    <th>Joriy</th>
+                    <th>TP (≥ 1:2)</th>
+                    <th>SL</th>
+                    <th>R:R</th>
+                    <th>Holat</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="pendingTableBody">
+                  <tr class="empty-row"><td colspan="10">Kutilayotgan orderlar yo‘q</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="tab-active" class="tab-pane">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Faollashgan</th>
+                    <th>Order</th>
+                    <th>Qolgan / Jami (BTC)</th>
+                    <th>Kirish</th>
+                    <th>Joriy</th>
+                    <th>TP (≥ 1:2)</th>
+                    <th>SL (BE/Trail)</th>
+                    <th>Jonli P&amp;L</th>
+                    <th>Holat</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="activeTableBody">
+                  <tr class="empty-row"><td colspan="10">Faol pozitsiya yo‘q</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="tab-history" class="tab-pane">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Yopilgan Vaqt</th>
+                    <th>Order</th>
+                    <th>Hajm (BTC)</th>
+                    <th>Kirish</th>
+                    <th>Chiqish</th>
+                    <th>Natija</th>
+                    <th>Foyda/Zarar ($)</th>
+                    <th>Sabab</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr class="empty-row"><td colspan="8">Yopilgan savdolar tarixi bo‘sh</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- DEDICATED SL ANALYSIS DASHBOARD TAB -->
+            <div id="tab-slanalysis" class="tab-pane">
+              <div class="sl-toolbar">
+                <div class="sl-filters" id="slFilterButtons">
+                  <button class="chip-btn active" data-sl-filter="ALL">Barchasi</button>
+                  <button class="chip-btn" data-sl-filter="TODAY">Bugungi SL</button>
+                  <button class="chip-btn" data-sl-filter="WEEK">Haftalik SL</button>
+                  <button class="chip-btn" data-sl-filter="MONTH">Oylik SL</button>
+                  <button class="chip-btn" data-sl-filter="BUY">BUY SL</button>
+                  <button class="chip-btn" data-sl-filter="SELL">SELL SL</button>
+                  <button class="chip-btn" data-sl-filter="FIB">Fibonacci Xatolar</button>
+                  <button class="chip-btn" data-sl-filter="COUNTER_TREND">Trendga Qarshi</button>
+                  <button class="chip-btn" data-sl-filter="WORST_SETUP">Eng Ko‘p Zarar Setup</button>
+                </div>
+                <div class="sl-actions">
+                  <button id="testAiSlRecommendationBtn" class="btn btn-sm">AI Tavsiyasini Backtestda Sinash</button>
+                </div>
+              </div>
+
+              <div id="slSummaryBanner" class="sl-summary-banner">
+                <span>SL holatlari kuzatilmoqda...</span>
+              </div>
+
+              <div id="slBacktestCompareBox" class="sl-backtest-box hidden"></div>
+
+              <div id="slMonthlyBreakdownBox" class="sl-backtest-box" style="margin-bottom:8px;"></div>
+
+              <div class="table-scroll-x">
+                <table class="data-table sl-table">
+                  <thead>
+                    <tr>
+                      <th>Sana</th>
+                      <th>Vaqt</th>
+                      <th>BUY/SELL</th>
+                      <th>Entry</th>
+                      <th>SL</th>
+                      <th>TP</th>
+                      <th>Lot</th>
+                      <th>Zarar ($)</th>
+                      <th>RSI</th>
+                      <th>4H Trend</th>
+                      <th>1H Trend</th>
+                      <th>15M Setup</th>
+                      <th>5M Entry</th>
+                      <th>Fibonacci</th>
+                      <th>OTE Holati</th>
+                      <th>OB/FVG</th>
+                      <th>CHOCH/BOS</th>
+                      <th>Klaster / Sweep</th>
+                      <th>AI Aniqlagan SL Sababi</th>
+                      <th>AI Tavsiyasi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="slAnalysisTableBody">
+                    <tr class="empty-row"><td colspan="20">Hozircha SL savdolar qayd etilmagan.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="tab-aisignals" class="tab-pane">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Vaqt</th>
+                    <th>Signal</th>
+                    <th>Entry</th>
+                    <th>TP (≥ 1:2)</th>
+                    <th>SL</th>
+                    <th>R:R</th>
+                    <th>AI Score</th>
+                    <th>Telegram</th>
+                    <th>Sabab</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody id="aiSignalsTableBody">
+                  <tr class="empty-row"><td colspan="10">Hali Snayper signal yuborilmadi. Bozor kuzatilmoqda...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="tab-backtest" class="tab-pane">
+              <div class="bt-toolbar">
+                <div class="bt-controls">
+                  <span class="bt-title">6 Oylik BTC/USDT Binance Futures Backtest (Maker/Taker Komissiya + Slippage + Funding)</span>
+                  <select id="btInstSelect" class="bt-select" aria-label="Instrument">
+                    <option value="BTCUSDT" selected>BTC/USDT (Binance Futures PERP)</option>
+                  </select>
+                  <select id="btBarsSelect" class="bt-select" aria-label="Shamchalar soni">
+                    <option value="5000">5,000 ta 5m (~17 kun)</option>
+                    <option value="25000">25,000 ta 5m (~3 oy)</option>
+                    <option value="52000" selected>52,000 ta 5m (6 Oy To‘liq)</option>
+                  </select>
+                  <button id="runBacktestBtn" class="btn btn-primary btn-bt">Backtestni Ishga Tushirish</button>
+                  <button id="runAiOptimizeBtn" class="btn btn-sm" style="margin-left:6px;">🧠 AI Avto-Takomillashtir</button>
+                </div>
+                <span id="btStatusText" class="muted-text">Real BINANCE:BTCUSDT tarixiy shamchalarda sinov (barcha 6 order turi)</span>
+              </div>
+              <div id="btResultsContainer" class="bt-results">
+                <div class="bt-placeholder">
+                  Eski va Yangi Prop Firm strategiyasini taqqoslash uchun "Backtestni Ishga Tushirish" tugmasini bosing.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- RIGHT SIDEBAR -->
+      <aside class="right-sidebar">
+        <!-- 1. SIGNAL GENERATOR -->
+        <div class="panel-card signal-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2>AI Snayper Signal (0–100)</h2>
+              <span class="sub-badge">4H→1H→15M→Fib OTE→5M</span>
+            </div>
+            <label class="switch-label" title="Faqat 75%+ ball va barcha Prop Firm qoidalari bajarilganda Auto-Order">
+              <input type="checkbox" id="autoTradeToggle" />
+              <span class="switch-slider"></span>
+              <span class="switch-text">Auto</span>
+            </label>
+          </div>
+
+          <div id="safetyAlertBanner" class="safety-banner hidden">
+            <span id="safetyAlertText"></span>
+            <button id="resumeSafetyBtn" class="btn btn-sm hidden">Davom Etish</button>
+          </div>
+
+          <div id="signalContent" class="signal-content">
+            <div class="signal-scanning">
+              <div class="scan-header">
+                <span class="scan-dot"></span>
+                <span>Snayper nuqta kutilmoqda...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PROP FIRM DASHBOARD KPIs -->
+        <div class="panel-card account-card">
+          <div class="card-header">
+            <h2>Prop Firm Dashboard</h2>
+            <div class="risk-selector">
+              <span>Risk:</span>
+              <select id="riskPctSelect" aria-label="Savdo riski foizi">
+                <option value="0.25">0.25%</option>
+                <option value="0.5" selected>0.5%</option>
+                <option value="1">1%</option>
+                <option value="1.5">1.5%</option>
+                <option value="2">2%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="prop-kpi-grid">
+            <div class="metric-box">
+              <span class="metric-label">Balance / Equity</span>
+              <span id="accBalance" class="metric-val mono">$10,000.00</span>
+              <span id="accEquity" class="metric-sub mono">Eq: $10,000.00</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Kunlik Foyda / Zarar</span>
+              <span id="accDailyProfit" class="metric-val mono text-green">+$0.00</span>
+              <span id="accDailyLoss" class="metric-sub mono text-red">Zarar: -$0.00</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Umumiy Foyda / Max DD</span>
+              <span id="accTotalPnl" class="metric-val mono">$0.00</span>
+              <span id="accMaxDd" class="metric-sub mono text-red">Max DD: 0.00%</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Winrate / Profit Factor</span>
+              <span id="accWinRate" class="metric-val mono">0%</span>
+              <span id="accProfitFactor" class="metric-sub mono">PF: 0.00 • RR 1:0.0</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Savdolar (W / L)</span>
+              <span id="accTotalTrades" class="metric-val mono">0</span>
+              <span id="accWinLossCounts" class="metric-sub mono">0W / 0L</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Ketma-ket W / L</span>
+              <span id="accConsecWL" class="metric-val mono">0W / 0L</span>
+              <span id="accOpenTrades" class="metric-sub mono">Ochiq: 0 / 1</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Kunlik Risk (Used / Qolgan)</span>
+              <span id="accRiskUsed" class="metric-val mono">0.0%</span>
+              <span id="accRemainingRisk" class="metric-sub mono">Qolgan: 2.0% ($200)</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Bugungi Trade / Limit</span>
+              <span id="accDailyTrades" class="metric-val mono">0 / 4</span>
+              <span id="accRemainingTrades" class="metric-sub mono">Qolgan: 4 ta</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">4H Trend / 1H Trend</span>
+              <span id="accHtfTrends" class="metric-val mono">-- / --</span>
+              <span id="accSignalQuality" class="metric-sub mono">AI Quality: 0%</span>
+            </div>
+          </div>
+          <div id="accInstSplit" class="muted-mono" style="margin-top:6px;">Binance Futures BTC/USDT • 24/7 (Risk: 1.0x)</div>
+        </div>
+
+        <!-- 3. AI MARKET ANALYSIS PANEL -->
+        <div class="panel-card ai-market-card">
+          <div class="card-header">
+            <h2>AI Market Analysis</h2>
+            <span id="aiDecisionBadge" class="status-pill status-pending">WAIT</span>
+          </div>
+
+          <div id="aiDecisionReasonBox" class="ai-insight-box" style="margin-top:0;margin-bottom:8px;">
+            <div class="ai-insight-title">AI Qaror Sababi</div>
+            <div id="aiDecisionReason" class="ai-insight-text">Bozor tahlil qilinmoqda...</div>
+          </div>
+
+          <div class="matrix-list">
+            <div class="matrix-row"><span class="m-label">4H Trend</span><span id="ai4hTrend" class="m-val">--</span></div>
+            <div class="matrix-row"><span class="m-label">1H Trend</span><span id="ai1hTrend" class="m-val">--</span></div>
+            <div class="matrix-row"><span class="m-label">15M / 5M Entry</span><span id="ai15mSetup" class="m-val">--</span></div>
+            <div class="matrix-row"><span class="m-label">Fibonacci &amp; OTE</span><span id="aiFibZone" class="m-val mono">--</span></div>
+            <div class="matrix-row"><span class="m-label">S/R &amp; Liquidity</span><span id="aiSrLevels" class="m-val mono">--</span></div>
+            <div class="matrix-row"><span class="m-label">Klaster (POC / VA)</span><span id="aiClusterInfo" class="m-val mono">--</span></div>
+          </div>
+
+          <div class="conf-columns">
+            <div class="conf-col">
+              <div class="conf-title text-green">BUY Tasdiqlari</div>
+              <div id="aiBuyConfs" class="conf-list">--</div>
+            </div>
+            <div class="conf-col">
+              <div class="conf-title text-red">SELL Tasdiqlari</div>
+              <div id="aiSellConfs" class="conf-list">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. SESSIYA, FUTURES & FUNDAMENTAL -->
+        <div class="panel-card matrix-card">
+          <div class="card-header">
+            <h2>Bozor, Futures &amp; Fundamental</h2>
+            <span id="lastCandleTime" class="muted-mono">--:--:--</span>
+          </div>
+
+          <div class="matrix-list">
+            <div class="matrix-row"><span class="m-label">Sessiya (Du–Ju)</span><span id="matSession" class="m-val">--</span></div>
+            <div class="matrix-row"><span class="m-label">Spred / ADX / VWAP</span><span id="matAdxVwap" class="m-val mono">--</span></div>
+            <div class="matrix-row"><span class="m-label">Delta / RVOL / RSI</span><span id="matFootprint" class="m-val mono">--</span></div>
+            <div class="matrix-row"><span class="m-label">Funding / OI / L:S</span><span id="matFuturesMetrics" class="m-val mono">--</span></div>
+            <div class="matrix-row"><span class="m-label">Fundamental (F&amp;G / BTC.D)</span><span id="matFundamental" class="m-val mono">--</span></div>
+          </div>
+
+          <div id="newsAlertBox" class="news-alert-box">
+            <div class="news-header">
+              <span class="news-title">&#128308; Makro (±20m) &amp; Kripto Yangilik</span>
+              <span id="newsImpactBadge" class="news-badge high">HIGH</span>
+            </div>
+            <div class="news-body">
+              <span id="newsEventName" class="news-name">Yuklanmoqda...</span>
+              <span id="newsCountdown" class="news-timer mono">--:--:--</span>
+            </div>
+            <div id="cryptoNewsSummary" class="metric-sub" style="margin-top:4px;line-height:1.35;">Crypto sentiment yuklanmoqda...</div>
+            <div id="fundamentalNewsSummary" class="metric-sub" style="margin-top:3px;line-height:1.35;">Fundamental: F&amp;G va BTC.D kuzatilmoqda...</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- PROP FIRM STRATEGY & RISK SETTINGS MODAL -->
+  <div id="propSettingsModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Prop Firm Risk, Partial TP va AI Ball Og‘irliklari</h3>
+        <button id="closePropModalBtn" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body modal-scroll">
+        <div class="settings-grid-2">
+          <div class="form-group">
+            <label for="cfgRiskPct">Har trade risk (%)</label>
+            <input type="number" step="0.1" min="0.1" max="2" id="cfgRiskPct" />
+          </div>
+          <div class="form-group">
+            <label for="cfgDailyLossPct">Kunlik max zarar (%)</label>
+            <input type="number" step="0.5" min="0.5" max="2" id="cfgDailyLossPct" />
+          </div>
+          <div class="form-group">
+            <label for="cfgMaxDailyTrades">Kunlik max trade (≤ 6)</label>
+            <input type="number" min="1" max="8" id="cfgMaxDailyTrades" />
+          </div>
+          <div class="form-group">
+            <label for="cfgMinScore">Min AI Signal Ball (≥ 70)</label>
+            <input type="number" min="70" max="95" id="cfgMinScore" />
+          </div>
+          <div class="form-group">
+            <label for="cfgOrderMode">Order Turi Rejimi</label>
+            <select id="cfgOrderMode" class="bt-select">
+              <option value="AUTO">Auto (AI tanlaydi — Limit/Market)</option>
+              <option value="LIMIT_ONLY">Faqat Limit (Maker 0.02%)</option>
+              <option value="MARKET_ONLY">Faqat Market (Taker 0.05%)</option>
+              <option value="ALL">Barchasi (Limit + Market + Stop)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cfgBeTriggerR">Smart BE Trigger (R)</label>
+            <input type="number" step="0.02" min="0.5" max="1.5" id="cfgBeTriggerR" />
+          </div>
+          <div class="form-group">
+            <label for="cfgTpRR">Single TP Risk:Reward (≥ 2.0)</label>
+            <input type="number" step="0.05" min="2.0" max="3.5" id="cfgTpRR" />
+          </div>
+        </div>
+        <div class="form-row-check">
+          <label><input type="checkbox" id="cfgBeEnabled" /> Smart Breakeven yoqish (+0.78R da SL ni foyda zonasiga ko‘chirish)</label>
+        </div>
+        <div class="form-row-check">
+          <label><input type="checkbox" id="cfgAutoAiOptimize" checked /> AI Avto-Takomillashtirish (SL/TP MFE asosida parametrlarni avtomatik taklif va kalibrlash)</label>
+        </div>
+        <div class="form-row-check">
+          <label><input type="checkbox" id="cfgHalt3Sl" /> 3 ta ketma-ket SL bo‘lsa kun yakunigacha to‘xtatish</label>
+        </div>
+        <hr class="modal-sep" />
+        <div class="form-section-title">AI Ball Mezon Og‘irliklari (0–100 kalibratsiya)</div>
+        <div id="scoreWeightsGrid" class="weights-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="savePropSettingsBtn" class="btn btn-primary">Sozlamalarni Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGNAL DELIVERY MODAL -->
+  <div id="aiSettingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Signal Yuborish &amp; Telegram Sozlamalari</h3>
+        <button id="closeAiModalBtn" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-check">
+          <label><input type="checkbox" id="cfgSoundCheck" checked /> Yangi signal chiqqanda ovozli ogohlantirish</label>
+        </div>
+        <div class="form-row-check">
+          <label><input type="checkbox" id="cfgBrowserNotifCheck" checked /> Brauzer Push Bildirishnoma</label>
+          <button id="reqNotifPermBtn" class="btn btn-sm">Ruxsat berish</button>
+        </div>
+
+        <hr class="modal-sep" />
+        <div class="form-section-title">Telegram Botga Avto-Signal Yuborish</div>
+        <div class="form-group">
+          <label for="cfgTgToken">Telegram Bot Token</label>
+          <input type="text" id="cfgTgToken" placeholder="123456789:AAH..." />
+        </div>
+        <div class="form-group">
+          <label for="cfgTgChatId">Telegram Chat ID</label>
+          <input type="text" id="cfgTgChatId" placeholder="Masalan: 987654321" />
+        </div>
+        <div class="form-actions-inline">
+          <button id="testTelegramBtn" class="btn btn-sm">Sinov Xabari Yuborish</button>
+          <span id="tgTestStatus" class="muted-text"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveAiSettingsBtn" class="btn btn-primary">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/indicators.js"></script>
+  <script defer src="js/fibonacci.js"></script>
+  <script defer src="js/smc.js"></script>
+  <script defer src="js/cluster.js"></script>
+  <script defer src="js/signals.js"></script>
+  <script defer src="js/chart.js"></script>
+  <script defer src="js/trading.js"></script>
+  <script defer src="js/backtest.js"></script>
+  <script defer src="js/ai_advisor.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

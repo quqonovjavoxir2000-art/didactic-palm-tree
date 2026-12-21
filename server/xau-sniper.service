@@ -1,0 +1,15 @@
+[Unit]
+Description=XAU/USD Forex Snayper 24/7 Signal & Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/xau-sniper/server
+ExecStart=/usr/bin/node /opt/xau-sniper/server/bot.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

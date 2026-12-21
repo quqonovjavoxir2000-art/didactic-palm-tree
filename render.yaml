@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: btc-prop-sniper-24-7
+    env: node
+    plan: free
+    buildCommand: cd server && npm install --omit=dev || true
+    startCommand: node server/bot.js
+    envVars:
+      - key: PORT
+        value: 8088
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: CRYPTOPANIC_API_KEY
+        sync: false
